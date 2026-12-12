@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TAMBI Explorer</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0b1020; color: #e8ecf6; font: 15px/1.5 Inter, system-ui, sans-serif; }
+body { display: flex; align-items: center; justify-content: center; }
+form { background: #121a2e; border: 1px solid #26314d; border-radius: 14px; padding: 28px 30px; width: min(380px, 90vw); }
+h1 { margin: 0 0 4px; font-size: 20px; } h1 span { color: #b49cff; }
+p { margin: 0 0 18px; color: #8d97b0; font-size: 13px; }
+input { width: 100%; box-sizing: border-box; background: #18223b; color: #e8ecf6; border: 1px solid #26314d; border-radius: 8px; padding: 9px 11px; font: inherit; }
+input:focus { outline: none; border-color: #4fd1ff; }
+button { margin-top: 12px; width: 100%; background: #2b2f6b; color: #fff; border: 1px solid #4b4fa8; border-radius: 8px; padding: 9px; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+#msg { min-height: 20px; margin-top: 10px; font-size: 13px; color: #8d97b0; } #msg.err { color: #ff5d6c; }
+label { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 12px; color: #8d97b0; } label input { width: auto; }
+</style>
+</head>
+<body>
+<form id="f" autocomplete="off">
+  <h1>TAMBI <span>Explorer</span></h1>
+  <p>Participant-level data, encrypted. Enter the password of the TAMBI documentation.</p>
+  <input id="pw" type="password" placeholder="Password" autofocus required>
+  <label><input id="keep" type="checkbox" checked> Stay unlocked until this tab is closed</label>
+  <button id="go">Open</button>
+  <div id="msg"></div>
+</form>
+<script>
+(function () {
+  var SALT = "A9fvGMANm5ACUAkbkN/now==", ITER = 600000, KEY = "tambi_explorer_key_" + SALT;
+  var subtle = window.crypto && window.crypto.subtle;
+  var $ = function (id) { return document.getElementById(id); };
+  function say(t, err) { $("msg").textContent = t; $("msg").className = err ? "err" : ""; }
+  function b64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  if (!subtle || !window.DecompressionStream) { say("This browser cannot decrypt the explorer. Use a current Chrome, Edge, Firefox or Safari over https.", true); $("go").disabled = true; return; }
+
+  async function open(buf, key) {   // iv (12) + AES-GCM ciphertext of gzip(text)
+    var plain = await subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
+    var s = new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(s).text();
+  }
+  async function get(url) { var r = await fetch(url); if (!r.ok) throw new Error(url + ": " + r.status); return new Uint8Array(await r.arrayBuffer()); }
+  function run(code) { var s = document.createElement("script"); s.textContent = code; document.head.appendChild(s); s.remove(); }
+
+  async function start(key, raw) {
+    $("go").disabled = true; say("Decrypting …");
+    var app = await get("app.bin"), html;
+    try { html = await open(app, key); } catch (e) { $("go").disabled = false; sessionStorage.removeItem(KEY); return say("Wrong password.", true); }
+    if (raw && $("keep").checked) try { sessionStorage.setItem(KEY, raw); } catch (e) {}
+    // replays of the other participants, decrypted when the explorer asks for them
+    window.__tambiData = async function (pid) {
+      var f = (window.__tambiReplayFiles || {})[pid]; if (!f) throw new Error("no replay for " + pid);
+      run(await open(await get("r/" + f + ".bin"), key));
+    };
+    document.open(); document.write(html); document.close();
+  }
+
+  async function derive(pw) {
+    var base = await subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+    return new Uint8Array(await subtle.deriveBits({ name: "PBKDF2", salt: b64(SALT), iterations: ITER, hash: "SHA-256" }, base, 256));
+  }
+  function aes(bits) { return subtle.importKey("raw", bits, "AES-GCM", false, ["decrypt"]); }
+
+  $("f").addEventListener("submit", async function (e) {
+    e.preventDefault(); $("go").disabled = true; say("Checking the password …");
+    try {
+      var bits = await derive($("pw").value);
+      await start(await aes(bits), btoa(String.fromCharCode.apply(null, bits)));
+    } catch (err) { $("go").disabled = false; say("Could not open the explorer: " + err.message, true); }
+  });
+  var saved = null; try { saved = sessionStorage.getItem(KEY); } catch (e) {}
+  if (saved) aes(b64(saved)).then(function (k) { return start(k, null); }).catch(function () { $("go").disabled = false; say(""); });
+})();
+</script>
+</body>
+</html>

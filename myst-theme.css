@@ -1,0 +1,98 @@
+/* User Provided Stylesheet */
+
+/* TAMBI book: layout and figure tools (loaded through site.options.style in myst.yml).
+   The theme places content on a named CSS grid (.article-grid): body columns in the middle,
+   the table of contents on the left (from 1280 px) and the outline on the right (from 1024 px).
+   The rules below widen the body columns and narrow the margins. */
+
+/* 1024–1279 px: no left sidebar, outline on the right */
+@media (min-width: 1024px) {
+  body .article-grid {
+    grid-template-columns:
+      [screen-start] .25rem [screen-inset-start page-start] 1rem [page-inset-start body-outset-start] minmax(0, 1fr)
+      [body-start gutter-left-start] 1rem [body-inset-start] minmax(4rem, 12rem) [middle-start] minmax(4rem, 12rem)
+      [gutter-left-end] minmax(4rem, 12rem) minmax(4rem, 12rem) [gutter-right-start] minmax(4rem, 12rem) [middle-end]
+      minmax(4rem, 12rem) [body-inset-end] 1rem [body-end gutter-right-end] 2rem [body-outset-end] minmax(9rem, 12rem)
+      [page-inset-end] 1rem [page-end] minmax(0, 1fr) [screen-inset-end] .25rem [screen-end];
+  }
+}
+
+/* from 1280 px: table of contents on the left, outline on the right */
+@media (min-width: 1280px) {
+  body .article-grid, body .xl\:article-grid {
+    grid-template-columns:
+      [screen-start] .5rem [screen-inset-start] minmax(0, 1fr) [page-start] 1rem [page-inset-start] minmax(13rem, 15rem)
+      [body-outset-start] 2.5rem [body-start gutter-left-start] 1rem [body-inset-start] minmax(4rem, 12rem)
+      [middle-start] minmax(4rem, 12rem) [gutter-left-end] minmax(4rem, 12rem) minmax(4rem, 12rem) [gutter-right-start]
+      minmax(4rem, 12rem) [middle-end] minmax(4rem, 12rem) [body-inset-end] 1rem [body-end gutter-right-end] 2rem
+      [body-outset-end] minmax(10rem, 13rem) [page-inset-end] 1rem [page-end] minmax(0, 1fr)
+      [screen-inset-end] .5rem [screen-end];
+  }
+}
+
+/* Tables: compact, striped, header separated, horizontal scroll only when needed */
+.article .overflow-auto { margin: 1.25rem 0; }
+.article table {
+  font-size: .84rem;
+  line-height: 1.45;
+  margin: 0 !important;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.article table th {
+  font-weight: 600;
+  vertical-align: bottom;
+  border-bottom: 2px solid #c9c9d1;
+  background: #f6f6f9;
+}
+.article table th, .article table td { padding: .35rem .6rem !important; }
+.article table tbody tr:nth-child(even) { background: #fafafc; }
+.article table tbody tr:hover { background: #f0f3fa; }
+html.dark .article table th { background: #2a2a30; border-bottom-color: #55555f; }
+html.dark .article table tbody tr:nth-child(even) { background: #232327; }
+html.dark .article table tbody tr:hover { background: #2c3140; }
+
+/* Slightly tighter vertical rhythm */
+.article h2 { margin-top: 2.2rem; }
+.article h3 { margin-top: 1.6rem; }
+
+/* Figures: zoom cursor and download button (added by site_ui/figures.js) */
+.article figure { position: relative; }
+.article figure img { cursor: zoom-in; }
+.tb-fig-tools {
+  position: absolute; top: .4rem; right: .4rem; display: flex; gap: .3rem;
+  opacity: 0; transition: opacity .15s; z-index: 2;
+}
+.article figure:hover .tb-fig-tools, .tb-fig-tools:focus-within { opacity: 1; }
+.tb-fig-tools a, .tb-fig-tools button {
+  font: 500 12px/1 system-ui, sans-serif; color: #fff; background: rgba(30, 30, 40, .78);
+  border: 0; border-radius: 4px; padding: .4rem .55rem; cursor: pointer; text-decoration: none !important;
+}
+.tb-fig-tools a:hover, .tb-fig-tools button:hover { background: rgba(30, 30, 40, .95); }
+
+/* Lightbox */
+.tb-lightbox {
+  position: fixed; inset: 0; z-index: 1000; background: rgba(12, 12, 16, .9);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2.5rem 2rem 1.5rem;
+}
+.tb-lightbox img {
+  max-width: 96vw; max-height: calc(100vh - 7rem); object-fit: contain; background: #fff; border-radius: 4px;
+  cursor: zoom-out;
+}
+.tb-lightbox img.tb-full { max-width: none; max-height: none; cursor: zoom-out; }
+.tb-lightbox .tb-lb-scroll { overflow: auto; max-width: 100%; max-height: calc(100vh - 7rem); }
+.tb-lightbox .tb-lb-bar {
+  margin-top: .8rem; display: flex; gap: .6rem; align-items: center; color: #ddd;
+  font: 13px/1.4 system-ui, sans-serif; max-width: 96vw;
+}
+.tb-lightbox .tb-lb-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70vw; }
+.tb-lightbox .tb-lb-bar a, .tb-lightbox .tb-lb-bar button {
+  color: #fff; background: #3b3b48; border: 0; border-radius: 4px; padding: .35rem .7rem; cursor: pointer;
+  font: 500 13px/1 system-ui, sans-serif; text-decoration: none !important;
+}
+.tb-lightbox .tb-lb-close { position: absolute; top: .8rem; right: 1rem; font-size: 22px !important; padding: .2rem .6rem !important; }
+
+/* Figures never exceed about three quarters of the screen height. The width set in the Markdown
+   (inline style, e.g. width: 100%) stays; when the height cap applies, object-fit keeps the aspect ratio
+   and the image is centred in its box instead of being stretched. */
+.article figure img { max-height: 75vh; max-width: 100%; height: auto; object-fit: contain; margin-left: auto; margin-right: auto; display: block; }
